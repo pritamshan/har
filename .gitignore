@@ -1,0 +1,10 @@
+# big or regenerable files: not part of the code
+.venv/
+data_raw/
+work/
+work_quick/
+results_quick/
+logs/
+__pycache__/
+*.pyc
+.DS_Store
