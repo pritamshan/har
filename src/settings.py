@@ -21,3 +21,10 @@ TARGET_HZ = 50        # every subject is brought to this rate
 WINDOW_LEN = 100      # 100 samples at 50 Hz = 2 seconds
 HOP = 50              # slide by 1 second
 MIN_PURITY = 0.8      # a window is kept only if >=80% of it is one activity
+
+# ---- activity codes in the files -> contiguous class ids -------------------
+# 1 walk, 2 run, 3 shuffle, 4/5 stairs up/down, 6 stand, 7 sit, 8 lie.
+# Cycling codes (13, 14, 130, 140) are deliberately absent, so they get dropped.
+CODE_TO_CLASS = {1: 0, 2: 1, 3: 2, 4: 3, 5: 3, 6: 4, 7: 5, 8: 6}
+CLASS_NAMES = ["walking", "running", "shuffling", "stairs",
+               "standing", "sitting", "lying"]
