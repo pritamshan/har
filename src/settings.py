@@ -35,3 +35,13 @@ N_TEST = 2 if QUICK else 4            # people kept aside, touched once at the e
 N_OUTER = 3 if QUICK else 5           # grouped cross-validation folds
 N_SEARCH = 2 if QUICK else 8          # random-search tries per classic model
 TUNE_THIN = 6 if QUICK else 3         # tune on every Nth window (speed)
+
+# ---- deep model ------------------------------------------------------------
+N_CNN_TRIALS = 2 if QUICK else 5      # settings tried (first one is the default)
+CNN_TUNE_EPOCHS = 2 if QUICK else 8
+CNN_EPOCHS = 2 if QUICK else 14
+CNN_PATIENCE = 3
+
+# ---- smoke-test limits -----------------------------------------------------
+QUICK_SUBJECTS = 8
+QUICK_ROWS = 200_000
