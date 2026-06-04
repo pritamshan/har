@@ -28,3 +28,10 @@ MIN_PURITY = 0.8      # a window is kept only if >=80% of it is one activity
 CODE_TO_CLASS = {1: 0, 2: 1, 3: 2, 4: 3, 5: 3, 6: 4, 7: 5, 8: 6}
 CLASS_NAMES = ["walking", "running", "shuffling", "stairs",
                "standing", "sitting", "lying"]
+
+# ---- evaluation plan -------------------------------------------------------
+SEED = 2026
+N_TEST = 2 if QUICK else 4            # people kept aside, touched once at the end
+N_OUTER = 3 if QUICK else 5           # grouped cross-validation folds
+N_SEARCH = 2 if QUICK else 8          # random-search tries per classic model
+TUNE_THIN = 6 if QUICK else 3         # tune on every Nth window (speed)
