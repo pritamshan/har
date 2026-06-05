@@ -61,3 +61,61 @@ def cut_windows(values, classes):
     view = sliding_window_view(values, cfg.WINDOW_LEN, axis=0)  # (rows, 6, len)
     chosen = view[starts[keep]].transpose(0, 2, 1)               # (n, len, 6)
     return np.ascontiguousarray(chosen, dtype=np.float32), winner[keep]
+
+
+def main():
+    files = sorted(cfg.RAW_DIR.glob("S*.csv"))
+    if not files:
+        raise SystemExit(f"No csv files found in {cfg.RAW_DIR}")
+    if cfg.QUICK:
+        files = files[:cfg.QUICK_SUBJECTS]
+
+    all_windows, all_classes, all_people, report = [], [], [], []
+    dtypes = {c: np.float32 for c in cfg.SENSOR_COLS}
+
+    for path in files:
+        person = int(path.stem[1:])
+        table = pd.read_csv(path, dtype=dtypes)
+        if cfg.QUICK:
+            table = table.iloc[:cfg.QUICK_ROWS]
+
+        native_hz = measure_native_hz(table)
+        factor = max(1, int(round(native_hz / cfg.TARGET_HZ)))
+
+        values = table[cfg.SENSOR_COLS].to_numpy(np.float32)
+        codes = table["label"].fillna(-1).to_numpy().astype(np.int64)
+        values, codes = average_down(values, codes, factor)
+        classes = codes_to_classes(codes)
+
+        # rows with missing sensor values would poison the statistics: blank them
+        bad_rows = ~np.isfinite(values).all(axis=1)
+        classes[bad_rows] = -1
+        values = np.nan_to_num(values)
+
+        windows, win_classes = cut_windows(values, classes)
+        all_windows.append(windows)
+        all_classes.append(win_classes)
+        all_people.append(np.full(len(win_classes), person, dtype=np.int64))
+        report.append({"person": person, "native_hz": round(native_hz, 1),
+                       "averaged_by": factor, "rows_read": len(table),
+                       "windows_kept": len(win_classes)})
+        print(f"S{person:03d}: {native_hz:6.1f} Hz  x{factor}  "
+              f"{len(win_classes):6d} windows", flush=True)
+
+    X = np.concatenate(all_windows)
+    y = np.concatenate(all_classes)
+    who = np.concatenate(all_people)
+
+    cfg.WORK_DIR.mkdir(parents=True, exist_ok=True)
+    cfg.OUT_DIR.mkdir(parents=True, exist_ok=True)
+    np.savez(cfg.WORK_DIR / "windows.npz", X=X, y=y, person=who)
+    pd.DataFrame(report).to_csv(cfg.OUT_DIR / "sampling_rates.csv", index=False)
+
+    print("\nTotal windows:", X.shape, "| people:", len(np.unique(who)))
+    counts = np.bincount(y, minlength=N_CLASSES)
+    for name, n in zip(cfg.CLASS_NAMES, counts):
+        print(f"  {name:10s} {n:7d}")
+
+
+if __name__ == "__main__":
+    main()
