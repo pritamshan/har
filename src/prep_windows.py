@@ -39,3 +39,25 @@ def codes_to_classes(codes):
         lookup[code] = cls
     safe = np.clip(codes, 0, 255)
     return np.where(codes == safe, lookup[safe], -1)
+
+
+def cut_windows(values, classes):
+    """Return (windows, class_of_each_window) for one person's recording."""
+    starts = np.arange(0, len(values) - cfg.WINDOW_LEN + 1, cfg.HOP)
+    if len(starts) == 0:
+        return np.empty((0, cfg.WINDOW_LEN, 6), np.float32), np.empty(0, np.int64)
+    ends = starts + cfg.WINDOW_LEN
+
+    # how many rows of each class sit inside each window (running totals trick)
+    tally = np.zeros((len(starts), N_CLASSES), dtype=np.int64)
+    for k in range(N_CLASSES):
+        running = np.concatenate([[0], np.cumsum(classes == k)])
+        tally[:, k] = running[ends] - running[starts]
+
+    winner = tally.argmax(axis=1)
+    purity = tally.max(axis=1) / cfg.WINDOW_LEN
+    keep = purity >= cfg.MIN_PURITY
+
+    view = sliding_window_view(values, cfg.WINDOW_LEN, axis=0)  # (rows, 6, len)
+    chosen = view[starts[keep]].transpose(0, 2, 1)               # (n, len, 6)
+    return np.ascontiguousarray(chosen, dtype=np.float32), winner[keep]
