@@ -21,3 +21,12 @@ def measure_native_hz(table):
     stamps = pd.to_datetime(table["timestamp"].iloc[:20000])
     gap_ms = stamps.diff().dt.total_seconds().median() * 1000.0
     return 1000.0 / gap_ms
+
+
+def average_down(values, codes, factor):
+    """Block-average `factor` neighbouring rows; keep the first row's code."""
+    if factor == 1:
+        return values, codes
+    usable = (len(values) // factor) * factor
+    blocks = values[:usable].reshape(-1, factor, values.shape[1])
+    return blocks.mean(axis=1).astype(np.float32), codes[:usable].reshape(-1, factor)[:, 0]
