@@ -30,3 +30,12 @@ def average_down(values, codes, factor):
     usable = (len(values) // factor) * factor
     blocks = values[:usable].reshape(-1, factor, values.shape[1])
     return blocks.mean(axis=1).astype(np.float32), codes[:usable].reshape(-1, factor)[:, 0]
+
+
+def codes_to_classes(codes):
+    """Map raw activity codes to class ids; anything not in the plan -> -1."""
+    lookup = np.full(256, -1, dtype=np.int64)
+    for code, cls in cfg.CODE_TO_CLASS.items():
+        lookup[code] = cls
+    safe = np.clip(codes, 0, 255)
+    return np.where(codes == safe, lookup[safe], -1)
