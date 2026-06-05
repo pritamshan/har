@@ -16,3 +16,10 @@ def split_people(person_ids):
     rng = np.random.default_rng(cfg.SEED)
     test_people = np.sort(rng.choice(everyone, size=cfg.N_TEST, replace=False))
     return np.setdiff1d(everyone, test_people), test_people
+
+
+def development_folds(person_of_each_window):
+    """List of (train_positions, test_positions) with whole people per side."""
+    splitter = GroupKFold(n_splits=cfg.N_OUTER)
+    dummy = np.zeros(len(person_of_each_window))
+    return list(splitter.split(dummy, groups=person_of_each_window))
