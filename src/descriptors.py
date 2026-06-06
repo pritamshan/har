@@ -69,3 +69,21 @@ def column_names():
                   ("enmo_mean", "enmo_std", "dom_freq", "band_low", "band_high")]
     names += ["both_mag_corr", "both_tilt_cos"]
     return names
+
+
+def main():
+    pack = np.load(cfg.WORK_DIR / "windows.npz")
+    X, y, person = pack["X"], pack["y"], pack["person"]
+
+    rows = [describe_chunk(X[i:i + CHUNK]) for i in range(0, len(X), CHUNK)]
+    table = np.concatenate(rows).astype(np.float32)
+    names = column_names()
+    assert table.shape[1] == len(names), (table.shape, len(names))
+
+    np.savez(cfg.WORK_DIR / "features.npz", F=table, y=y, person=person,
+             names=np.array(names))
+    print("Feature table:", table.shape)
+
+
+if __name__ == "__main__":
+    main()
