@@ -58,3 +58,14 @@ def describe_chunk(W):
     pieces.append(np.column_stack([corr, tilt_cos]))
 
     return np.concatenate(pieces, axis=1)
+
+
+def column_names():
+    names = []
+    for stat in ("mean", "std", "min", "max"):
+        names += [f"{axis}_{stat}" for axis in AXIS_NAMES]
+    for sensor in SENSORS:
+        names += [f"{sensor}_{tag}" for tag in
+                  ("enmo_mean", "enmo_std", "dom_freq", "band_low", "band_high")]
+    names += ["both_mag_corr", "both_tilt_cos"]
+    return names
