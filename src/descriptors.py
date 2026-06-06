@@ -26,3 +26,22 @@ def describe_chunk(W):
     # --- per-axis statistics (stat-major order, matches `column_names`) -----
     for stat in (W.mean(axis=1), W.std(axis=1), W.min(axis=1), W.max(axis=1)):
         pieces.append(stat)
+
+    # --- per-sensor movement size + rhythm ----------------------------------
+    freqs = np.fft.rfftfreq(length, d=1.0 / cfg.TARGET_HZ)
+    low_band = (freqs >= 0.3) & (freqs < 3.0)
+    high_band = (freqs >= 3.0) & (freqs <= 15.0)
+    magnitudes = {}
+    for sensor, cols in SENSORS.items():
+        mag = np.linalg.norm(W[:, :, cols], axis=2)           # (n, length)
+        magnitudes[sensor] = mag
+        enmo = np.clip(mag - 1.0, 0.0, None)                  # movement above 1 g
+        power = np.abs(np.fft.rfft(mag - mag.mean(axis=1, keepdims=True), axis=1)) ** 2
+        dominant = freqs[1 + power[:, 1:].argmax(axis=1)]     # skip the 0 Hz bin
+        pieces.append(np.column_stack([
+            enmo.mean(axis=1),
+            enmo.std(axis=1),
+            dominant,
+            power[:, low_band].sum(axis=1) / length,
+            power[:, high_band].sum(axis=1) / length,
+        ]))
