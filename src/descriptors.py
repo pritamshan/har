@@ -45,3 +45,16 @@ def describe_chunk(W):
             power[:, low_band].sum(axis=1) / length,
             power[:, high_band].sum(axis=1) / length,
         ]))
+
+    # --- relation between the two sensors ----------------------------------
+    a = magnitudes["back"] - magnitudes["back"].mean(axis=1, keepdims=True)
+    b = magnitudes["thigh"] - magnitudes["thigh"].mean(axis=1, keepdims=True)
+    corr = (a * b).sum(axis=1) / (np.linalg.norm(a, axis=1) * np.linalg.norm(b, axis=1) + 1e-9)
+
+    gravity_back = W[:, :, 0:3].mean(axis=1)
+    gravity_thigh = W[:, :, 3:6].mean(axis=1)
+    tilt_cos = (gravity_back * gravity_thigh).sum(axis=1) / (
+        np.linalg.norm(gravity_back, axis=1) * np.linalg.norm(gravity_thigh, axis=1) + 1e-9)
+    pieces.append(np.column_stack([corr, tilt_cos]))
+
+    return np.concatenate(pieces, axis=1)
