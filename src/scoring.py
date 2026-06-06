@@ -20,3 +20,11 @@ def three_scores(y_true, y_pred):
         "macro_f1": f1_score(y_true, y_pred, labels=present, average="macro", zero_division=0),
         "accuracy": accuracy_score(y_true, y_pred),
     }
+
+
+def per_class_table(y_true, y_pred):
+    """Precision / recall / F1 for each activity."""
+    p, r, f, s = precision_recall_fscore_support(
+        y_true, y_pred, labels=ALL_CLASSES, zero_division=0)
+    return pd.DataFrame({"activity": cfg.CLASS_NAMES, "precision": p,
+                         "recall": r, "f1": f, "windows": s})
