@@ -28,3 +28,24 @@ def per_class_table(y_true, y_pred):
         y_true, y_pred, labels=ALL_CLASSES, zero_division=0)
     return pd.DataFrame({"activity": cfg.CLASS_NAMES, "precision": p,
                          "recall": r, "f1": f, "windows": s})
+
+
+def save_confusion(y_true, y_pred, title, path):
+    """Row-normalised confusion matrix: each row shows where an activity went."""
+    grid = confusion_matrix(y_true, y_pred, labels=ALL_CLASSES, normalize="true")
+    grid = np.nan_to_num(grid)
+    fig, ax = plt.subplots(figsize=(6.4, 5.4))
+    shown = ax.imshow(grid, cmap="Blues", vmin=0, vmax=1)
+    ax.set_xticks(ALL_CLASSES, cfg.CLASS_NAMES, rotation=45, ha="right")
+    ax.set_yticks(ALL_CLASSES, cfg.CLASS_NAMES)
+    ax.set_xlabel("predicted")
+    ax.set_ylabel("actual")
+    ax.set_title(title)
+    for i in ALL_CLASSES:
+        for j in ALL_CLASSES:
+            ax.text(j, i, f"{grid[i, j]:.2f}", ha="center", va="center",
+                    color="white" if grid[i, j] > 0.5 else "black", fontsize=8)
+    fig.colorbar(shown, ax=ax, fraction=0.046)
+    fig.tight_layout()
+    fig.savefig(path, dpi=130)
+    plt.close(fig)
