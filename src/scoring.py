@@ -49,3 +49,11 @@ def save_confusion(y_true, y_pred, title, path):
     fig.tight_layout()
     fig.savefig(path, dpi=130)
     plt.close(fig)
+
+
+def mean_and_spread(rows, by):
+    """Average the fold scores and show how much they vary between folds."""
+    metrics = ["weighted_f1", "macro_f1", "accuracy"]
+    grouped = rows.groupby(by)[metrics]
+    out = grouped.mean().add_suffix("_mean").join(grouped.std().add_suffix("_std"))
+    return out.round(4)
