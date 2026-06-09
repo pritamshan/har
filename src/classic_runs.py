@@ -104,3 +104,23 @@ def main():
     summary = scoring.mean_and_spread(folds, ["model", "version"])
     summary.to_csv(cfg.OUT_DIR / "classic_cv_summary.csv")
     print("\nGrouped cross-validation (development people only):\n", summary, flush=True)
+
+    # ---- B. final exam on the locked-away people ---------------------------
+    final_rows, chosen = [], {}
+    for family in FAMILIES:
+        base = FAMILIES[family][1]
+        best = search_settings(family, F_dev, y_dev, p_dev)
+        chosen[family] = {k: (None if v is None else v) for k, v in best.items()}
+        for version, settings in (("untuned", base), ("tuned", best)):
+            guess = fit_predict(family, settings, F_dev, y_dev, F_test)
+            final_rows.append({"model": family, "version": version,
+                               **scoring.three_scores(y_test, guess)})
+            if version == "tuned":
+                scoring.per_class_table(y_test, guess).round(4).to_csv(
+                    cfg.OUT_DIR / f"classic_test_perclass_{family}.csv", index=False)
+                scoring.save_confusion(y_test, guess, f"{family} (tuned) - test people",
+                                       cfg.OUT_DIR / f"confusion_{family}.png")
+    final = pd.DataFrame(final_rows).round(4)
+    final.to_csv(cfg.OUT_DIR / "classic_test_scores.csv", index=False)
+    (cfg.OUT_DIR / "classic_chosen_settings.json").write_text(json.dumps(chosen, indent=2))
+    print("\nFinal exam (locked-away people):\n", final, flush=True)
