@@ -50,3 +50,22 @@ FAMILIES = {
     "forest": (new_forest, {"n_estimators": 200}, FOREST_SPACE),
     "booster": (new_booster, {}, BOOSTER_SPACE),
 }
+
+
+def search_settings(family, F, y, people):
+    """Random search on a thinned copy of the training people only."""
+    builder, _, space = FAMILIES[family]
+    keep = np.arange(0, len(y), cfg.TUNE_THIN)
+    search = RandomizedSearchCV(
+        builder(), space, n_iter=cfg.N_SEARCH, scoring="f1_macro",
+        cv=GroupKFold(n_splits=3), refit=False, random_state=cfg.SEED,
+        error_score="raise")
+    search.fit(F[keep], y[keep], groups=people[keep])
+    return search.best_params_
+
+
+def fit_predict(family, settings, F_train, y_train, F_test):
+    builder = FAMILIES[family][0]
+    model = builder(**settings)
+    model.fit(F_train, y_train)
+    return model.predict(F_test)
