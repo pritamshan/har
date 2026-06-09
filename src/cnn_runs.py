@@ -48,3 +48,60 @@ class ActivityNet(nn.Module):
         z = self.body(x.transpose(1, 2))       # -> (batch, 4*width, time/8)
         pooled = torch.cat([z.mean(dim=2), z.amax(dim=2)], dim=1)
         return self.head(self.drop(pooled))
+
+
+def standardise(A, centre, scale):
+    return torch.from_numpy(((A - centre) / scale).astype(np.float32))
+
+
+def guess_classes(net, tensor):
+    net.eval()
+    out = []
+    with torch.no_grad():
+        for s in range(0, len(tensor), 1024):
+            out.append(net(tensor[s:s + 1024]).argmax(dim=1))
+    return torch.cat(out).numpy()
+
+
+def train_net(X_tr, y_tr, X_va, y_va, setting, max_epochs, seed):
+    """Train with early stopping on (X_va, y_va). Returns net, centre, scale, best score."""
+    torch.manual_seed(seed)
+    centre = X_tr.reshape(-1, 6).mean(axis=0)
+    scale = X_tr.reshape(-1, 6).std(axis=0) + 1e-6
+    xt, xv = standardise(X_tr, centre, scale), standardise(X_va, centre, scale)
+    yt = torch.from_numpy(y_tr).long()
+
+    weights = None
+    if setting["balanced"]:   # rarer activities count a bit more
+        counts = np.maximum(np.bincount(y_tr, minlength=N_CLASSES), 1).astype(float)
+        w = 1.0 / np.sqrt(counts)
+        weights = torch.tensor(w / w.mean(), dtype=torch.float32)
+
+    net = ActivityNet(setting["width"], setting["kernel"], setting["dropout"])
+    loss_fn = nn.CrossEntropyLoss(weight=weights)
+    opt = torch.optim.AdamW(net.parameters(), lr=setting["lr"], weight_decay=1e-4)
+
+    best_score, best_state, waited = -1.0, None, 0
+    for _ in range(max_epochs):
+        net.train()
+        order = torch.randperm(len(yt))
+        for s in range(0, len(order), BATCH):
+            pick = order[s:s + BATCH]
+            if len(pick) < 2:        # batch-norm needs at least two samples
+                continue
+            opt.zero_grad()
+            loss_fn(net(xt[pick]), yt[pick]).backward()
+            opt.step()
+        score = f1_score(y_va, guess_classes(net, xv), average="macro", zero_division=0)
+        if score > best_score:
+            best_score, best_state, waited = score, copy.deepcopy(net.state_dict()), 0
+        else:
+            waited += 1
+            if waited >= cfg.CNN_PATIENCE:
+                break
+    net.load_state_dict(best_state)
+    return net, centre, scale, best_score
+
+
+def predict_with(net, centre, scale, X):
+    return guess_classes(net, standardise(X, centre, scale))
