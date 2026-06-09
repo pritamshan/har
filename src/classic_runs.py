@@ -124,3 +124,37 @@ def main():
     final.to_csv(cfg.OUT_DIR / "classic_test_scores.csv", index=False)
     (cfg.OUT_DIR / "classic_chosen_settings.json").write_text(json.dumps(chosen, indent=2))
     print("\nFinal exam (locked-away people):\n", final, flush=True)
+
+    # ---- C. sensor ablation with the tuned booster --------------------------
+    subsets = {
+        "back only": [i for i, n in enumerate(names) if n.startswith("back_")],
+        "thigh only": [i for i, n in enumerate(names) if n.startswith("thigh_")],
+        "both sensors": list(range(len(names))),
+    }
+    ablation_rows = []
+    for label, cols in subsets.items():
+        for fold_no, (train_pos, test_pos) in enumerate(development_folds(p_dev), 1):
+            guess = fit_predict("booster", chosen["booster"],
+                                F_dev[train_pos][:, cols], y_dev[train_pos],
+                                F_dev[test_pos][:, cols])
+            ablation_rows.append({"sensors": label, "fold": fold_no,
+                                  **scoring.three_scores(y_dev[test_pos], guess)})
+        print(f"ablation: {label} done", flush=True)
+    ablation = pd.DataFrame(ablation_rows)
+    ablation_summary = scoring.mean_and_spread(ablation, ["sensors"])
+    ablation_summary.to_csv(cfg.OUT_DIR / "ablation_summary.csv")
+    print("\nSensor ablation:\n", ablation_summary, flush=True)
+
+    fig, ax = plt.subplots(figsize=(5.5, 3.6))
+    order = ["back only", "thigh only", "both sensors"]
+    ax.bar(order, [ablation_summary.loc[o, "macro_f1_mean"] for o in order],
+           yerr=[ablation_summary.loc[o, "macro_f1_std"] for o in order],
+           color=["#8fb8de", "#9ccc9c", "#444444"], capsize=4)
+    ax.set_ylabel("macro F1 (mean over folds)")
+    ax.set_title("Which sensor matters?")
+    fig.tight_layout()
+    fig.savefig(cfg.OUT_DIR / "ablation.png", dpi=130)
+
+
+if __name__ == "__main__":
+    main()
