@@ -1,0 +1,18 @@
+{
+  "forest": {
+    "n_estimators": 150,
+    "min_samples_leaf": 3,
+    "max_features": "sqrt",
+    "max_depth": null,
+    "class_weight": "balanced_subsample"
+  },
+  "booster": {
+    "min_samples_leaf": 20,
+    "max_leaf_nodes": 63,
+    "max_iter": 300,
+    "max_depth": 8,
+    "learning_rate": 0.1,
+    "l2_regularization": 0.1,
+    "class_weight": "balanced"
+  }
+}

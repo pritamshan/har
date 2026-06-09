@@ -1,0 +1,5 @@
+model,version,weighted_f1_mean,macro_f1_mean,accuracy_mean,weighted_f1_std,macro_f1_std,accuracy_std
+booster,tuned,0.9582,0.8649,0.957,0.0151,0.0286,0.0159
+booster,untuned,0.9555,0.8473,0.9556,0.0174,0.0323,0.0176
+forest,tuned,0.958,0.8626,0.9556,0.0132,0.0342,0.0142
+forest,untuned,0.9596,0.8615,0.9601,0.0124,0.029,0.0119

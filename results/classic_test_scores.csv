@@ -1,0 +1,5 @@
+model,version,weighted_f1,macro_f1,accuracy
+forest,untuned,0.9454,0.8644,0.9415
+forest,tuned,0.9301,0.8407,0.9206
+booster,untuned,0.9402,0.8523,0.9382
+booster,tuned,0.9362,0.8536,0.9293
