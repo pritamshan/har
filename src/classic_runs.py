@@ -35,3 +35,18 @@ BOOSTER_SPACE = {
     "l2_regularization": [0.0, 0.1, 1.0],
     "class_weight": [None, "balanced"],
 }
+
+
+def new_forest(**settings):
+    return RandomForestClassifier(n_jobs=-1, random_state=cfg.SEED, **settings)
+
+
+def new_booster(**settings):
+    return HistGradientBoostingClassifier(early_stopping=False,
+                                          random_state=cfg.SEED, **settings)
+
+
+FAMILIES = {
+    "forest": (new_forest, {"n_estimators": 200}, FOREST_SPACE),
+    "booster": (new_booster, {}, BOOSTER_SPACE),
+}
