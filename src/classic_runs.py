@@ -69,3 +69,38 @@ def fit_predict(family, settings, F_train, y_train, F_test):
     model = builder(**settings)
     model.fit(F_train, y_train)
     return model.predict(F_test)
+
+
+def main():
+    cfg.OUT_DIR.mkdir(parents=True, exist_ok=True)
+    pack = np.load(cfg.WORK_DIR / "features.npz")
+    F, y, person, names = pack["F"], pack["y"], pack["person"], list(pack["names"])
+
+    dev_people, test_people = split_people(person)
+    print("Development people:", dev_people.tolist())
+    print("Locked-away test people:", test_people.tolist(), flush=True)
+    is_test = np.isin(person, test_people)
+    F_dev, y_dev, p_dev = F[~is_test], y[~is_test], person[~is_test]
+    F_test, y_test = F[is_test], y[is_test]
+
+    # ---- A. grouped cross-validation, untuned vs tuned ---------------------
+    fold_rows = []
+    for fold_no, (train_pos, test_pos) in enumerate(development_folds(p_dev), 1):
+        for family in FAMILIES:
+            started = time.time()
+            base = FAMILIES[family][1]
+            guess = fit_predict(family, base, F_dev[train_pos], y_dev[train_pos], F_dev[test_pos])
+            fold_rows.append({"fold": fold_no, "model": family, "version": "untuned",
+                              **scoring.three_scores(y_dev[test_pos], guess)})
+
+            best = search_settings(family, F_dev[train_pos], y_dev[train_pos], p_dev[train_pos])
+            guess = fit_predict(family, best, F_dev[train_pos], y_dev[train_pos], F_dev[test_pos])
+            fold_rows.append({"fold": fold_no, "model": family, "version": "tuned",
+                              **scoring.three_scores(y_dev[test_pos], guess)})
+            print(f"fold {fold_no} {family:8s} done in {time.time() - started:5.0f}s", flush=True)
+
+    folds = pd.DataFrame(fold_rows)
+    folds.to_csv(cfg.OUT_DIR / "classic_cv_folds.csv", index=False)
+    summary = scoring.mean_and_spread(folds, ["model", "version"])
+    summary.to_csv(cfg.OUT_DIR / "classic_cv_summary.csv")
+    print("\nGrouped cross-validation (development people only):\n", summary, flush=True)
