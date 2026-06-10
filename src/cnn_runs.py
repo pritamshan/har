@@ -114,3 +114,41 @@ def fit_with_inner_check(X, y, people, setting, max_epochs, seed):
                         replace=False)
     inner = np.isin(people, chosen)
     return train_net(X[~inner], y[~inner], X[inner], y[inner], setting, max_epochs, seed)
+
+
+def main():
+    cfg.OUT_DIR.mkdir(parents=True, exist_ok=True)
+    pack = np.load(cfg.WORK_DIR / "windows.npz")
+    X, y, person = pack["X"], pack["y"], pack["person"]
+
+    dev_people, test_people = split_people(person)
+    is_test = np.isin(person, test_people)
+    X_dev, y_dev, p_dev = X[~is_test], y[~is_test], person[~is_test]
+    X_test, y_test = X[is_test], y[is_test]
+    print("Locked-away test people:", test_people.tolist(), flush=True)
+
+    # ---- A. small tuning round on one fixed people-split -------------------
+    rng = np.random.default_rng(cfg.SEED)
+    tune_val_people = rng.choice(dev_people, size=min(4, len(dev_people) - 1), replace=False)
+    in_val = np.isin(p_dev, tune_val_people)
+    combos = [dict(zip(SETTING_GRID, vals))
+              for vals in itertools.product(*SETTING_GRID.values())]
+    combos = [c for c in combos if c != DEFAULT_SETTING]
+    picks = rng.choice(len(combos), size=cfg.N_CNN_TRIALS - 1, replace=False)
+    trials = [DEFAULT_SETTING] + [combos[i] for i in picks]
+
+    tuning_rows = []
+    for number, setting in enumerate(trials):
+        started = time.time()
+        _, _, _, score = train_net(X_dev[~in_val], y_dev[~in_val], X_dev[in_val], y_dev[in_val],
+                                   setting, cfg.CNN_TUNE_EPOCHS, cfg.SEED)
+        tuning_rows.append({"trial": number, "is_default": number == 0,
+                            **setting, "val_macro_f1": round(score, 4)})
+        print(f"tuning trial {number}: macro F1 {score:.3f} "
+              f"({time.time() - started:.0f}s)  {setting}", flush=True)
+    tuning = pd.DataFrame(tuning_rows)
+    tuning.to_csv(cfg.OUT_DIR / "cnn_tuning_trials.csv", index=False)
+    best_row = tuning.loc[tuning.val_macro_f1.idxmax()]
+    best = {k: (best_row[k].item() if hasattr(best_row[k], "item") else best_row[k])
+            for k in DEFAULT_SETTING}
+    print("Chosen setting:", best, flush=True)
