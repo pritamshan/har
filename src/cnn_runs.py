@@ -105,3 +105,12 @@ def train_net(X_tr, y_tr, X_va, y_va, setting, max_epochs, seed):
 
 def predict_with(net, centre, scale, X):
     return guess_classes(net, standardise(X, centre, scale))
+
+
+def fit_with_inner_check(X, y, people, setting, max_epochs, seed):
+    """Hold out 3 of the training people for early stopping, then train."""
+    rng = np.random.default_rng(seed)
+    chosen = rng.choice(np.unique(people), size=min(3, len(np.unique(people)) - 1),
+                        replace=False)
+    inner = np.isin(people, chosen)
+    return train_net(X[~inner], y[~inner], X[inner], y[inner], setting, max_epochs, seed)
