@@ -152,3 +152,19 @@ def main():
     best = {k: (best_row[k].item() if hasattr(best_row[k], "item") else best_row[k])
             for k in DEFAULT_SETTING}
     print("Chosen setting:", best, flush=True)
+
+    # ---- B. grouped cross-validation with the chosen setting ---------------
+    fold_rows = []
+    for fold_no, (train_pos, test_pos) in enumerate(development_folds(p_dev), 1):
+        started = time.time()
+        net, centre, scale, _ = fit_with_inner_check(
+            X_dev[train_pos], y_dev[train_pos], p_dev[train_pos],
+            best, cfg.CNN_EPOCHS, cfg.SEED + fold_no)
+        guess = predict_with(net, centre, scale, X_dev[test_pos])
+        fold_rows.append({"fold": fold_no, **scoring.three_scores(y_dev[test_pos], guess)})
+        print(f"cnn fold {fold_no} done in {time.time() - started:.0f}s", flush=True)
+    folds = pd.DataFrame(fold_rows)
+    folds.to_csv(cfg.OUT_DIR / "cnn_cv_folds.csv", index=False)
+    print("\nCNN grouped cross-validation:\n",
+          folds[["weighted_f1", "macro_f1", "accuracy"]].agg(["mean", "std"]).round(4),
+          flush=True)
