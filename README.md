@@ -42,3 +42,58 @@ A. Logacjov, K. Bach, A. Kongsvold, H. B. Bårdstu, P. J. Mork,
 5. **Testing:** 4 people locked away from the start (final exam). Other 18 →
    tuning + cross-validation (CV), split by person.
 6. **Side Q:** need both sensors? → back only vs thigh only vs both.
+
+## Results
+
+- **Weighted F1:** dominated by big classes (sitting ≈ half the windows)
+- **Macro F1:** all activities count equally (harder + more honest)
+
+### Person-wise cross-validation (18 development people, 5 folds, mean ± std)
+
+| Model | Weighted F1 | Macro F1 | Accuracy |
+|---|---|---|---|
+| Forest, untuned | 0.960 | 0.862 ± 0.029 | 0.960 |
+| Forest, tuned | 0.958 | 0.863 ± 0.034 | 0.956 |
+| Booster, untuned | 0.956 | 0.847 ± 0.032 | 0.956 |
+| Booster, tuned | 0.958 | 0.865 ± 0.029 | 0.957 |
+| 1D CNN | 0.945 | 0.827 ± 0.053 | 0.945 |
+
+### Final exam on 4 locked-away people (S006, S010, S022, S024)
+
+| Model | Weighted F1 | Macro F1 | Accuracy |
+|---|---|---|---|
+| Forest, untuned | 0.945 | 0.864 | 0.942 |
+| Forest, tuned | 0.930 | 0.841 | 0.921 |
+| Booster, untuned | 0.940 | 0.852 | 0.938 |
+| Booster, tuned | 0.936 | 0.854 | 0.929 |
+| 1D CNN (tuned) | 0.940 | 0.858 | 0.939 |
+
+### Sensor ablation (tuned booster, cross-validation, macro F1)
+
+| Sensors | Macro F1 |
+|---|---|
+| Back only | 0.732 ± 0.050 |
+| Thigh only | 0.784 ± 0.055 |
+| Both | 0.871 ± 0.028 |
+
+### Takeaways
+
+- **Tuning:** no reliable gain. CV diff is within fold noise; on the final exam
+  tuned RF did a bit *worse* than untuned.
+- **CNN vs trees:** no clear winner (≈ level on final exam, slightly behind in
+  CV, but folds vary a lot).
+- **Sensors:** thigh > back, both > either (so keep both).
+- **Hard ones:** shuffling (F1 ≈ 0.48–0.59 across tuned RF, tuned HGB + CNN)
+  and stairs (tuned RF precision only 0.34 vs CNN 0.81). Shuffling, honestly,
+  is a pain.
+
+### Caveats
+
+- Only 4 people in the final exam → noisy.
+- Mixed windows (< 80% one activity) dropped → scores probably a bit higher,
+  not directly comparable w/ projects that keep them.
+- CNN settings picked on one split of dev people → its CV is slightly
+  optimistic (final exam = clean number).
+- 1 random seed per model, no repeats.
+
+Full tables, per-activity scores + confusion matrices: `results/`.
