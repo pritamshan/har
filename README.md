@@ -97,3 +97,23 @@ A. Logacjov, K. Bach, A. Kongsvold, H. B. Bårdstu, P. J. Mork,
 - 1 random seed per model, no repeats.
 
 Full tables, per-activity scores + confusion matrices: `results/`.
+
+## Run it
+
+Python 3.12 recommended (PyTorch, no TensorFlow).
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/python -m pip install --only-binary=:all: numpy pandas scikit-learn matplotlib torch
+
+# HARTH csv files go in data_raw/harth/ (see "Data")
+.venv/bin/python src/prep_windows.py     # windows
+.venv/bin/python src/descriptors.py      # 36 features per window
+.venv/bin/python src/classic_runs.py     # RF + HGB + ablation
+.venv/bin/python src/cnn_runs.py         # 1D CNN
+```
+
+- Quick smoke test: set `HPR_QUICK=1` before each command (uses `work_quick/` +
+  `results_quick/`).
+- Time (Apple-silicon CPU): ≈ 25 min classic + 30–40 min CNN. Keep the machine
+  awake.
