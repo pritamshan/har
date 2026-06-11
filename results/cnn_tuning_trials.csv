@@ -1,0 +1,6 @@
+trial,is_default,width,kernel,dropout,lr,balanced,val_macro_f1
+0,True,32,5,0.5,0.001,False,0.7905
+1,False,16,7,0.3,0.001,False,0.7829
+2,False,32,3,0.5,0.001,False,0.7876
+3,False,32,7,0.5,0.003,False,0.7968
+4,False,32,7,0.3,0.001,False,0.7916

@@ -1,0 +1,2 @@
+model,version,weighted_f1,macro_f1,accuracy
+cnn,tuned,0.9396,0.8575,0.939
