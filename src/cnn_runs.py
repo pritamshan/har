@@ -168,3 +168,20 @@ def main():
     print("\nCNN grouped cross-validation:\n",
           folds[["weighted_f1", "macro_f1", "accuracy"]].agg(["mean", "std"]).round(4),
           flush=True)
+
+    # ---- C. final exam on the locked-away people ---------------------------
+    net, centre, scale, _ = fit_with_inner_check(X_dev, y_dev, p_dev, best,
+                                                 cfg.CNN_EPOCHS, cfg.SEED)
+    guess = predict_with(net, centre, scale, X_test)
+    final = pd.DataFrame([{"model": "cnn", "version": "tuned",
+                           **scoring.three_scores(y_test, guess)}]).round(4)
+    final.to_csv(cfg.OUT_DIR / "cnn_test_scores.csv", index=False)
+    scoring.per_class_table(y_test, guess).round(4).to_csv(
+        cfg.OUT_DIR / "cnn_test_perclass.csv", index=False)
+    scoring.save_confusion(y_test, guess, "1D CNN - test people",
+                           cfg.OUT_DIR / "confusion_cnn.png")
+    print("\nFinal exam (locked-away people):\n", final, flush=True)
+
+
+if __name__ == "__main__":
+    main()
